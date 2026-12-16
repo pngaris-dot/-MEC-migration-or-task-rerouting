@@ -4,8 +4,6 @@ Simulates OASTR (the paper's method) and the baselines O2TL [18] and JMH [7], an
 
 ## Running
 
-Run from `D:\`:
-
 ```
 python -m MEC.tests                     # self-checks, a few seconds
 python -m MEC.verify_sim                # quick summary run
@@ -94,34 +92,3 @@ Figs. 7–10 run with the defaults of `config.py`. No single set gave the paper'
   back, so step 13 alone never holds and every frame ran to `alt_max_iter`. The frame then uses the round with
   the lowest G, not the last one. The stop reason is logged (`alt_stop_counts`).
 
-## Printed typos the code corrects
-
-- P4 / Lemma 1: the code follows y = 1 ⇔ migration (35), not the printed sign of the y-term.
-- P6 bracket (44): the printed μ_L can miss the root; the code brackets with μ_i(1) and μ_i(ε).
-- (47): no ϖ factor on e_loc, D_loc. P6 "s.t. (35)" and P7 "s.t. (36)" read as (38) and (39).
-- The S-term of P3/P5 uses z_i r γ, as in (5).
-
-## Linearized or rebuilt
-
-- P4 has products x·y; the LP uses w = x·y and u = x·(1−y). A rounding draw that would break (20) falls back to
-  rerouting, or to the ES already holding the service.
-- Baselines use their own papers' algorithms (numbering of "Tong hop cong thuc 3 bai MEC.pdf"), scored with A's
-  delay and energy (14), (17):
-  - JMH [7], every slot: Algorithm 2 of [7] — sum-of-ratios relaxation, dual subgradient and Newton steps
-    (B.17)–(B.39), load rounding (B.46), Hungarian assignment (B.41)–(B.45) — picks access = service host, then P6
-    and P7. Rate r_{k,n} = W_m log2(1+SNR) (ES bands orthogonal), f_{k,n} = f_es/β, M_n = services already on n +
-    ⌊C_max/b_i⌋ (rule (20)).
-  - O2TL [18], every frame: service placement maximizing the x-part of (C.34) under memory (C.2), solved exactly as a
-    MILP (scipy `milp`; [18] uses Gurobi). Per slot: equal bandwidth (Sec. VI-A of A), CPU κ by the linear rule of
-    (C.34) with (C.5), (C.6), (C.10). Mapping to A: Q^t_{n,s} → S_i, V(a_s − c_f) → per-bit drift-plus-penalty saved
-    by serving at the edge, V c_{s,n} → Q e_mig + V D_mig, no cloud (m = 0).
-
-## What the literal parameters do
-
-- λ_i(τ) ∈ [10, 20] tasks per slot of 1 Mb is 100–200 Mbps per MD, far more than a 5 MHz ES gives one MD
-  (about 10–20 Mbps). S grows by about 130 Mb per frame and never settles.
-- (29) as printed adds [e_tol − e_th/K]^+ to Q and never subtracts, so Q never decreases.
-  Theorem 1 (33) needs the usual [Q + e_tol − e_th/K]^+, which the code uses.
-- S is in bits (5), so S·r·γ outweighs V·D by many orders of magnitude; P6 gives most bandwidth to the MDs with
-  the largest S·r and starves the rest.
-- e_com = n f_es² λvβ (ρ cancels in (10)) dominates the energy (with n_m^es = 10⁻²⁷).
