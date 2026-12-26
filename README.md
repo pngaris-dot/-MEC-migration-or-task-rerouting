@@ -4,9 +4,13 @@ Compares OASTR with two baselines, O2TL and JMH, on synthetic data and on real d
 
 ## Running
 
-python -m MEC.experiments --mode quick              # synthetic data -> outputs/
-python -m MEC.experiments --real-data --mode quick  # real data -> output_data/
+```bash
+# synthetic data -> outputs/
+python -m MEC.experiments --mode quick
 
+# real data -> output_data/
+python -m MEC.experiments --real-data --mode quick
+```
 
 ## Files
 
@@ -29,8 +33,9 @@ python -m MEC.experiments --real-data --mode quick  # real data -> output_data/
 | MD movement | [Roma taxi](https://zenodo.org/records/4680770) |
 | Task sizes | [BUPT Edge Computing](https://github.com/BuptMecMigration/Edge-Computing-Dataset) |
 
-
 `real_data/data/` is not in git because the Telecom data may not be redistributed. To rebuild it (about 230 MB):
 
+```bash
 pip install python-calamine
 python -m MEC.real_data.prepare_data
+```
