@@ -4,7 +4,6 @@ Compares OASTR with two baselines, O2TL and JMH, on synthetic data and on real d
 
 ## Running
 
-<<<<<<< HEAD
 python -m MEC.experiments --mode quick              # synthetic data -> outputs/
 python -m MEC.experiments --real-data --mode quick  # real data -> output_data/
 
