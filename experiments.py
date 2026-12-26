@@ -21,10 +21,11 @@ plt.rcParams.update({
 COLORS = {"OASTR": "#0072BD", "O2TL": "#FF0000", "JMH": "#77AC30"}
 MARKERS = {"OASTR": ">", "O2TL": "D", "JMH": "o"}
 LINE4 = ["#0072BD", "#FF0000", "#D95319", "#7E2F8E"]  # Fig. 5 order; Figs. 4/6 use blue, red, green
-# Figs. 4-6 only (README "Two parameter sets"): a binding energy budget, so Q (29) settles at O(V); a light weight on
+# Figs. 4-6 only: a binding energy budget, so Q (29) settles at O(V); a light weight on
 # S, so S settles at O(V); and a start-up backlog S(0). Averaged over QUEUE_SEEDS for smooth curves.
 QUEUE_KW = dict(kappa_es=1e-29, e_th_slot_J=0.3, q_weight=5e4, s_scale=1e-8, S0_bits=2e7)
 QUEUE_SEEDS = (42, 43, 44, 45)
+EXTRA_KW = {}  # config added to every run; main() sets trace_file here for --real-data
 OUTPUTS = [f"fig{n}.{ext}" for n in range(4, 11) for ext in ("png", "csv")]
 
 
@@ -48,6 +49,7 @@ def _sim(job):
 
 def _pmap(jobs):
     """Runs independent simulations in parallel; results come back in job order."""
+    jobs = [({**kw, **EXTRA_KW}, alg, seed) for kw, alg, seed in jobs]
     with Pool(min(len(jobs), max(1, (os.cpu_count() or 2) - 2))) as pool:
         return pool.map(_sim, jobs)
 
@@ -245,9 +247,16 @@ def main():
     parser.add_argument("--seeds", type=int, default=None, help="Override Monte Carlo seeds count")
     parser.add_argument("--frames", type=int, default=None, help="Override simulation frames count")
     parser.add_argument("--out-dir", type=str, default=None, help="Output folder for PNGs & CSVs")
+    parser.add_argument("--real-data", action="store_true",
+                        help="run on real_data/data/traces.npz (see real_data/prepare_data.py); default output folder output_data")
     args = parser.parse_args()
 
-    out_dir = args.out_dir or os.path.join(os.path.dirname(os.path.abspath(__file__)), "outputs")
+    here = os.path.dirname(os.path.abspath(__file__))
+    if args.real_data:
+        EXTRA_KW["trace_file"] = os.path.join(here, "real_data", "data", "traces.npz")
+        if not os.path.exists(EXTRA_KW["trace_file"]):
+            parser.error("real_data/data/traces.npz is missing: run python -m MEC.real_data.prepare_data first")
+    out_dir = args.out_dir or os.path.join(here, "output_data" if args.real_data else "outputs")
     os.makedirs(out_dir, exist_ok=True)
     for name in OUTPUTS:  # only the files this suite writes
         if os.path.exists(os.path.join(out_dir, name)):

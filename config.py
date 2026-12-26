@@ -27,10 +27,10 @@ class Shi2024Config:
     f_md: float = 1.0e9            # local CPU (cycles/s)
     f_es: float = 20.0e9           # ES CPU (cycles/s)
     kappa_md: float = 1.0e-27      # n_i^md
-    kappa_es: float = 1.0e-30      # n_m^es; Table III says 1e-27, which makes e_com 400x e_loc per bit (README)
+    kappa_es: float = 1.0e-30      # n_m^es; Table III says 1e-27, which makes e_com 400x e_loc per bit
     b_i: float = 30.0e9            # service size (bits) (Fig. 10 sweeps 20..40 Gb)
     C_max: float = 100.0e9         # ES cache (bits)
-    v_i: float = 3.0e4             # task size (bits); Table III says 1 Mb, which overloads every queue (README)
+    v_i: float = 3.0e4             # task size (bits); Table III says 1 Mb, which overloads every queue
     beta_i: float = 300.0          # cycles per bit
     lambda_min: float = 10.0       # tasks per slot, lower bound
     lambda_max: float = 20.0       # tasks per slot, upper bound
@@ -44,11 +44,14 @@ class Shi2024Config:
     V: float = 4.0e6               # (Figs. 4-5 sweep 1e6..1e7)
     e_th_slot_J: float = 0.13      # e_i^th / K (22), assumed: per slot, so the frame budget grows with K (Fig. 6)
     s_scale: float = 1.0e-6        # weight on S in P3-P7 and (47), assumed; 1.0 (bits) makes every MD offload
-    q_weight: float = 1.0          # weight w on the energy deficit in (29): Q += w (e - e_th), assumed (README)
+    q_weight: float = 1.0          # weight w on the energy deficit in (29): Q += w (e - e_th), assumed
 
     # JMH [7], assumed
     jmh_d: float = 0.1             # I/O interference d_n (B.4)
-    jmh_lambda: float = 1.0e-5     # migration price lambda (B.7), 1/s; chosen by a search for the paper's ordering (README)
+    jmh_lambda: float = 1.0e-5     # migration price lambda (B.7), 1/s; chosen by a search for the paper's ordering
+
+    # Real data
+    trace_file: str = ""           # traces.npz from real_data/prepare_data.py; empty = synthetic environment
 
     # Solvers
     eps_alpha: float = 1e-3        # (41)

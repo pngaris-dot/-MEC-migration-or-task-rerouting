@@ -13,7 +13,7 @@ def solve_p6_bandwidth_bisection(
     S_vec: np.ndarray,
     cfg,
 ) -> np.ndarray:
-    """P6 (40)-(44): bandwidth shares of the offloading MDs on one ES, by dual bisection."""
+
     n = len(snr_vec)
     if n == 0:
         return np.array([], dtype=float)
@@ -26,33 +26,30 @@ def solve_p6_bandwidth_bisection(
     d_vec = S_vec * cfg.gamma
 
     def mu_of(a):
-        """(43), decreasing in alpha."""
         x = snr_vec / a
         lg = np.log1p(x)
         r = np.maximum(a * k_ln2 * lg, 1e-3)
         return (c_vec / (r * r) + d_vec) * k_ln2 * (lg - x / (1.0 + x))
 
-    # mu_i tabulated on a log grid and inverted by interpolation (<0.5% error); a nested bisection was ~95% of run time
     grid = np.geomspace(eps, 1.0, 400)
     lgrid = np.log(grid)
     x = snr_vec[:, None] / grid[None, :]
     lg = np.log1p(x)
     r = np.maximum(grid[None, :] * k_ln2 * lg, 1e-3)
-    MU = (c_vec[:, None] / (r * r) + d_vec[:, None]) * k_ln2 * (lg - x / (1.0 + x))  # mu_of on the grid
-    MU = np.log(np.maximum(MU, 1e-300))  # (n, G), decreasing in alpha
+    MU = (c_vec[:, None] / (r * r) + d_vec[:, None]) * k_ln2 * (lg - x / (1.0 + x)) 
+    MU = np.log(np.maximum(MU, 1e-300)) 
     rows = np.arange(n)
 
     def alpha_of(mu):
         """(42): alpha_i = max{eps, R_i(mu)}."""
         lm = np.log(max(mu, 1e-300))
-        k = np.clip(np.sum(MU > lm, axis=1), 1, len(grid) - 1)  # MU[k-1] > lm >= MU[k]
+        k = np.clip(np.sum(MU > lm, axis=1), 1, len(grid) - 1) 
         m0, m1 = MU[rows, k - 1], MU[rows, k]
         w = np.clip((m0 - lm) / np.maximum(m0 - m1, 1e-300), 0.0, 1.0)
         a = np.exp(lgrid[k - 1] + w * (lgrid[k] - lgrid[k - 1]))
         a = np.where(MU[:, 0] <= lm, eps, a)
         return np.where(MU[:, -1] >= lm, 1.0, a)
 
-    # (44) bracket from mu_i(1) and mu_i(eps): the printed mu_L can miss the root (README)
     mu_L = float(np.min(mu_of(np.ones(n))))
     mu_U = float(np.max(mu_of(np.full(n, eps))))
     alpha = np.full(n, 1.0 / n)
@@ -66,7 +63,7 @@ def solve_p6_bandwidth_bisection(
             mu_L = mu_mid
         else:
             mu_U = mu_mid
-    return alpha / np.sum(alpha)  # (38) exactly
+    return alpha / np.sum(alpha)  # (38) 
 
 
 def solve_p7_cpu_bisection(
@@ -74,7 +71,7 @@ def solve_p7_cpu_bisection(
     Q_vec: np.ndarray,
     cfg,
 ) -> np.ndarray:
-    """P7 (45)-(46): CPU shares on one ES; e_com (10) does not depend on rho, so phi_i = V bits beta / (rho^2 f_es)."""
+
     n = len(bits_vec)
     if n == 0:
         return np.array([], dtype=float)
@@ -84,7 +81,6 @@ def solve_p7_cpu_bisection(
     eps = min(cfg.eps_rho, 0.25 / n)
     num = np.maximum(1e-9, cfg.V * bits_vec * cfg.beta_i / cfg.f_es)
 
-    # interior root in closed form; bisection only when the eps bound is active
     sq = np.sqrt(num)
     rho_interior = sq / np.sum(sq)
     if np.all(rho_interior >= eps):
@@ -342,7 +338,7 @@ def plan_large_timescale(
             stop = "tol"  # Algorithm 2 step 13: |G^nu - G^(nu-1)| <= varphi
             break
         if nu > 2 and close(G, G_hist[-3]):
-            stop = "cycle"  # G alternates between two decisions (alpha_est feedback); README
+            stop = "cycle"  # G alternates between two decisions (alpha_est feedback)
             break
     # Lowest G seen (P3 is a minimization): in a cycle the last round's solution is arbitrary
     return best[1], best[2], len(G_hist), stop, G_hist
@@ -354,11 +350,12 @@ def run_simulation(cfg, algorithm: str = "OASTR", seed: int = 42):
     JMH [7] (per-slot placement, P6/P7, no rerouting). Delay/energy: (21), sums of (14)/(17) per frame.
     """
     from .environment import MECEnvironment
+    from .real_data.trace_environment import TraceEnvironment
     from .baselines import jmh_slot_plan, o2tl_frame_plan
 
     if algorithm not in ("OASTR", "O2TL", "JMH"):
         raise ValueError(f"Unknown algorithm: {algorithm}")
-    env = MECEnvironment(cfg, seed=seed)
+    env = (TraceEnvironment if cfg.trace_file else MECEnvironment)(cfg, seed=seed)
     I, M, K = cfg.I, cfg.M, cfg.K
     H = 1 if algorithm == "JMH" else K  # slots one decision covers
 

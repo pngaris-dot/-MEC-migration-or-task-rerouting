@@ -3,7 +3,7 @@ from scipy.optimize import milp, LinearConstraint, Bounds, linear_sum_assignment
 from . import formulas as F
 
 
-# ----------------------------------------------------------------------------------------------- JMH (paper B)
+# ------------------------------ JMH ------------------------------
 
 def _jmh_eta(r, Fc, d, y):
     """(B.31) eta_{k,n} = 1/r_{k,n} + (1+d)^(y_n - 1) / f_{k,n}."""
@@ -113,10 +113,9 @@ def jmh_slot_plan(env, snr_mat):
     return access, varpi, 1 - varpi, np.ones(I, dtype=bool), None
 
 
-# ---------------------------------------------------------------------------------------------- O2TL (paper C)
+# ------------------------------ O2TL ------------------------------
 
 def o2tl_edge_value(cfg, Q, S, r, bits):
-    """Per-bit kappa coefficient of (C.34) in A's model: S + drift-plus-penalty saved by serving at the edge."""
     d_loc, e_loc = F.d_loc(cfg, 1.0), F.e_loc(cfg, 1.0)
     d_edge = F.d_tra(1.0, r) + F.d_com(cfg, 1.0, 1.0)
     e_edge = F.e_tra(cfg, 1.0, r) + F.e_com(cfg, 1.0)
@@ -124,7 +123,6 @@ def o2tl_edge_value(cfg, Q, S, r, bits):
 
 
 def o2tl_frame_plan(env, snr_mat, est_bits, S_est):
-    """Per-frame placement of [18]: the x-part of (C.34) under memory (C.2), as a MILP."""
     cfg = env.cfg
     I, M, K = cfg.I, cfg.M, cfg.K
     share = 1.0 / max(1.0, np.ceil(I / M))  # equal bandwidth
@@ -146,7 +144,6 @@ def o2tl_frame_plan(env, snr_mat, est_bits, S_est):
 
 
 def o2tl_cpu(cfg, bits, Q, S, r):
-    """CPU rho by [18]: (C.34) is linear in kappa, so greedy by coefficient, capped by (C.10) and (C.6)."""
     n = len(bits)
     need = bits * cfg.beta_i / (cfg.gamma * cfg.f_es)
     rho = np.zeros(n)
@@ -154,7 +151,7 @@ def o2tl_cpu(cfg, bits, Q, S, r):
     for i in np.argsort(-o2tl_edge_value(cfg, Q, S, r, bits), kind="stable"):
         rho[i] = min(need[i], max(left, 0.0))
         left -= rho[i]
-    # in A's model idle CPU only adds delay (9), so the CPU left over is shared in proportion to the grants
+
     if left > 0 and rho.sum() > 0:
         rho += left * rho / rho.sum()
     return rho + cfg.eps_rho
